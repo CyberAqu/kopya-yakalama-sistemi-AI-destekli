@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ProctorAI v5 — Sınav Gözetim Sistemi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060810;--s1:#0b0f1a;--s2:#0f1523;--s3:#141b2d;
+  --b1:#1a2236;--b2:#232f48;--b3:#2d3d5c;
+  --green:#00f07a;--gd:rgba(0,240,122,0.14);--g3:rgba(0,240,122,0.07);
+  --red:#ff2d55;--rd:rgba(255,45,85,0.15);--r3:rgba(255,45,85,0.07);
+  --yellow:#ffd60a;--yd:rgba(255,214,10,0.14);--y3:rgba(255,214,10,0.06);
+  --blue:#0a84ff;--bd:rgba(10,132,255,0.14);--b3c:rgba(10,132,255,0.07);
+  --purple:#bf5af2;--pd:rgba(191,90,242,0.15);
+  --text:#d1d9ef;--tb:#eef2ff;--td:#8896b3;
+  --dim:#3a4a6b;--dim2:#1e2a3f;
+  --fn:'Inter',sans-serif;--mn:'JetBrains Mono',monospace;
+  --r:12px;--rs:8px;--rx:5px;
+}
+*{-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--fn);font-size:14px;-webkit-font-smoothing:antialiased}
+body::before{content:'';pointer-events:none;position:fixed;inset:0;z-index:9000;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.016) 3px,rgba(0,0,0,.016) 4px)}
+
+/* LOADING */
+#loading{position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.ld-brand{display:flex;align-items:center;gap:10px}
+.ld-icon{width:42px;height:42px;border-radius:11px;
+  background:linear-gradient(135deg,rgba(0,240,122,.18),rgba(10,132,255,.1));
+  border:1px solid rgba(0,240,122,.32);display:flex;align-items:center;justify-content:center;font-size:19px}
+.ld-name{font-size:19px;font-weight:700;letter-spacing:.5px;color:var(--tb)}
+.ld-name em{color:var(--green);font-style:normal}
+.ld-ver{font-size:8px;color:var(--td);font-family:var(--mn);letter-spacing:2px;margin-top:1px}
+.ld-ring{width:40px;height:40px;border:2px solid var(--b2);
+  border-top-color:var(--green);border-right-color:var(--blue);
+  border-radius:50%;animation:spin .75s linear infinite}
+.ld-ring.error{border-top-color:var(--red);border-right-color:var(--yellow);animation:none}
+#ld-t{font-size:10px;letter-spacing:3px;color:var(--text);font-family:var(--mn);text-transform:uppercase}
+#ld-d{font-size:9px;color:var(--green);letter-spacing:1.5px;text-align:center;
+  max-width:240px;line-height:1.9;font-family:var(--mn);white-space:pre-line}
+.ld-bar{width:180px;height:2px;background:var(--b1);border-radius:99px;overflow:hidden}
+.ld-bar-f{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--blue));
+  border-radius:99px;transition:width .5s ease}
+#ld-retry{display:none;background:var(--red);color:#fff;border:none;border-radius:var(--rs);
+  padding:9px 20px;font-size:12px;font-weight:600;cursor:pointer;margin-top:4px}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:600;
+  background:rgba(6,8,16,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--b1);padding:0 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px}
+.hdr-l{display:flex;align-items:center;gap:9px}
+.hdr-ico{width:28px;height:28px;border-radius:7px;
+  background:linear-gradient(135deg,rgba(0,240,122,.17),rgba(10,132,255,.09));
+  border:1px solid rgba(0,240,122,.28);display:flex;align-items:center;justify-content:center;font-size:13px}
+.hdr-name{font-size:14px;font-weight:700;letter-spacing:.5px;color:var(--tb)}
+.hdr-name em{color:var(--green);font-style:normal}
+.hdr-sub{font-size:7.5px;color:var(--td);font-family:var(--mn);letter-spacing:1.5px}
+.hdr-r{display:flex;align-items:center;gap:7px}
+.spill{display:flex;align-items:center;gap:5px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:99px;padding:4px 10px;font-family:var(--mn);font-size:9px;color:var(--td)}
+.led{width:6px;height:6px;border-radius:50%;background:var(--dim);transition:.3s;flex-shrink:0}
+.led.live{background:var(--green);box-shadow:0 0 5px var(--green);animation:pulse 2s infinite}
+.led.warn{background:var(--yellow);box-shadow:0 0 5px var(--yellow);animation:pulse .7s infinite}
+.led.alert{background:var(--red);box-shadow:0 0 7px var(--red);animation:pulse .35s infinite}
+#rpill{display:none;align-items:center;gap:4px;
+  background:rgba(255,45,85,.11);border:1px solid rgba(255,45,85,.28);border-radius:99px;
+  padding:4px 10px;font-family:var(--mn);font-size:9px;color:var(--red)}
+.rdot{width:5px;height:5px;border-radius:50%;background:var(--red);animation:pulse .8s infinite}
+
+/* ALERT BANNER */
+#abanner{display:none;padding:8px 14px;text-align:center;font-size:11px;font-weight:600;
+  letter-spacing:1px;color:#fff;text-transform:uppercase;
+  background:linear-gradient(90deg,rgba(255,45,85,.88),rgba(180,0,40,.82));
+  border-bottom:1px solid rgba(255,45,85,.4);animation:sdown .18s ease}
+@keyframes sdown{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+
+/* CAMERA */
+.camwrap{position:relative;width:100%;max-width:560px;margin:0 auto;
+  background:#000;overflow:hidden;border-bottom:1px solid var(--b1)}
+#video{width:100%;display:block;transform:scaleX(-1)}
+#overlay{position:absolute;inset:0;pointer-events:none;transform:scaleX(-1)}
+.cc{position:absolute;width:18px;height:18px;border-color:rgba(0,240,122,.55);border-style:solid;opacity:.8}
+.cc.tl{top:8px;left:8px;border-width:1.5px 0 0 1.5px}
+.cc.tr{top:8px;right:8px;border-width:1.5px 1.5px 0 0}
+.cc.bl{bottom:8px;left:8px;border-width:0 0 1.5px 1.5px}
+.cc.br{bottom:8px;right:8px;border-width:0 1.5px 1.5px 0}
+.cam-tags{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
+.ctag{background:rgba(6,8,16,.82);border:1px solid var(--b2);border-radius:4px;
+  padding:2px 7px;font-family:var(--mn);font-size:8px;letter-spacing:1px;color:var(--td)}
+.ctag.live{color:var(--red);border-color:rgba(255,45,85,.4)}
+.ctag.sharp{color:var(--green);border-color:rgba(0,240,122,.35)}
+.ctag.blur{color:var(--yellow);border-color:rgba(255,214,10,.35)}
+#cam-flash{position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;z-index:10;transition:opacity .07s}
+
+/* PAGE */
+.page{max-width:560px;margin:0 auto;padding:0 12px 90px}
+
+/* RISK */
+.risk-card{margin:10px 0 8px;background:var(--s1);border:1px solid var(--b1);
+  border-radius:var(--r);padding:14px 16px}
+.risk-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px}
+.risk-left .rl-lbl{font-size:8px;letter-spacing:2.5px;text-transform:uppercase;color:var(--td);font-family:var(--mn)}
+.risk-left .rl-num{font-family:var(--mn);font-size:34px;font-weight:300;color:var(--tb);line-height:1;margin-top:2px}
+.risk-left .rl-num sup{font-size:14px;color:var(--td)}
+.risk-badge{display:inline-flex;align-items:center;gap:4px;margin-top:6px;
+  background:var(--g3);border:1px solid rgba(0,240,122,.2);border-radius:99px;
+  padding:2px 9px;font-size:7.5px;color:var(--green);font-family:var(--mn)}
+.risk-right{text-align:right}
+.risk-right .rr-status{font-size:11px;font-weight:600;margin-bottom:3px}
+.risk-right .rr-cnt{font-size:8px;color:var(--td);font-family:var(--mn)}
+.rbar-track{height:5px;background:var(--dim2);border-radius:99px;overflow:hidden}
+.rbar-fill{height:100%;width:0%;border-radius:99px;transition:width .5s,filter .5s;
+  background:linear-gradient(90deg,var(--green),var(--yellow) 55%,var(--red))}
+
+/* STATS GRID */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.sgc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:10px 6px 8px;text-align:center;transition:.2s}
+.sgc.hot{border-color:rgba(255,45,85,.5);box-shadow:0 0 14px rgba(255,45,85,.18);animation:shake .3s}
+.sgc .ico{font-size:15px;margin-bottom:2px}
+.sgc .lbl{font-size:7px;color:var(--td);letter-spacing:1.5px;text-transform:uppercase;font-family:var(--mn);margin-bottom:3px}
+.sgc .num{font-size:22px;font-weight:700;color:var(--tb);font-family:var(--mn);line-height:1}
+.sgc .sub{font-size:7px;font-family:var(--mn);color:var(--td);margin-top:2px;min-height:10px}
+
+/* DET ROWS */
+.drs{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.dr{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:11px 13px;display:flex;align-items:center;gap:10px;transition:.25s}
+.dr.ok{border-left:2.5px solid rgba(0,240,122,.38)}
+.dr.warn{border-left:2.5px solid var(--yellow);background:var(--y3);box-shadow:0 0 8px rgba(255,214,10,.06)}
+.dr.alert{border-left:2.5px solid var(--red);background:var(--r3);box-shadow:0 0 14px rgba(255,45,85,.13)}
+.dr-ico{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+.dr-body{flex:1;min-width:0}
+.dr-lbl{font-size:7px;color:var(--td);text-transform:uppercase;letter-spacing:2px;font-family:var(--mn)}
+.dr-val{font-size:12px;font-weight:500;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-val.ok{color:var(--green)}.dr-val.warn{color:var(--yellow)}.dr-val.alert{color:var(--red)}
+.dr-meta{font-size:8px;color:var(--td);font-family:var(--mn);margin-top:2px}
+.dr-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.dr-bt{width:44px;height:3px;background:var(--dim2);border-radius:99px;overflow:hidden}
+.dr-bf{height:100%;border-radius:99px;transition:.3s}
+.dr-conf{font-size:7.5px;color:var(--td);font-family:var(--mn)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--s1);border:1px solid var(--b1);
+  border-radius:var(--r);padding:4px;margin-bottom:8px}
+.tbtn{flex:1;border:none;background:none;color:var(--td);font-family:var(--fn);
+  font-size:11px;font-weight:500;padding:8px 4px;border-radius:var(--rs);cursor:pointer;
+  transition:.18s;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.tbtn:hover{background:var(--s2);color:var(--text)}
+.tbtn.active{background:var(--s3);color:var(--tb);box-shadow:0 2px 8px rgba(0,0,0,.3);border:1px solid var(--b2)}
+.tbadge{background:var(--rd);border:1px solid rgba(255,45,85,.28);color:var(--red);
+  border-radius:99px;padding:1px 6px;font-size:7.5px;font-family:var(--mn)}
+.tpane{display:none}.tpane.active{display:block}
+
+/* SUSPECTS */
+.sus-wrap{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden}
+.sus-hdr{display:flex;justify-content:space-between;align-items:center;
+  padding:11px 14px;border-bottom:1px solid var(--b1);background:var(--s2)}
+.sus-hl{display:flex;align-items:center;gap:8px}
+.sus-title{font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:var(--td);font-family:var(--mn)}
+#scbadge{background:var(--rd);border:1px solid rgba(255,45,85,.28);border-radius:99px;
+  padding:2px 8px;font-size:8px;color:var(--red);font-family:var(--mn)}
+.gbtn{background:none;border:1px solid var(--b1);color:var(--td);border-radius:var(--rx);
+  padding:4px 9px;font-size:8px;cursor:pointer;font-family:var(--mn);transition:.18s}
+.gbtn:hover{border-color:var(--blue);color:var(--blue)}
+#slist{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:80px}
+.semp{padding:22px 14px;text-align:center;font-size:10px;color:var(--td);font-family:var(--mn);line-height:1.9}
+.semp .hint{font-size:8px;color:var(--dim);display:block;margin-top:4px}
+
+/* SUSPECT CARD */
+.scard{background:var(--s2);border:1px solid var(--b2);border-radius:var(--rs);overflow:hidden;animation:fin .3s ease}
+.scard.high{border-color:rgba(255,45,85,.32)}
+.scard.medium{border-color:rgba(255,214,10,.28)}
+.scard-body{padding:11px 12px;display:flex;gap:10px}
+.scard-photos{display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.sphoto-grid{display:grid;grid-template-columns:repeat(2,46px);gap:3px}
+.sphoto{width:46px;height:46px;border-radius:5px;object-fit:cover;
+  border:1px solid var(--b2);cursor:pointer;transition:.14s;display:block}
+.sphoto:hover{transform:scale(1.07);border-color:var(--blue)}
+.sphoto-ph{width:46px;height:46px;border-radius:5px;background:var(--dim2);
+  border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;font-size:20px}
+.sphoto-cnt{font-size:7px;color:var(--td);font-family:var(--mn);text-align:center;margin-top:2px}
+.scard-info{flex:1;min-width:0}
+.scard-idrow{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.scard-id{font-family:var(--mn);font-size:13px;font-weight:700;color:var(--tb)}
+.srb{font-size:8px;padding:2px 7px;border-radius:99px;font-family:var(--mn);font-weight:600}
+.srb.high{background:rgba(255,45,85,.16);color:var(--red);border:1px solid rgba(255,45,85,.28)}
+.srb.medium{background:rgba(255,214,10,.13);color:var(--yellow);border:1px solid rgba(255,214,10,.28)}
+.srb.low{background:rgba(0,240,122,.09);color:var(--green);border:1px solid rgba(0,240,122,.22)}
+.scard-stats{display:flex;gap:5px;margin-bottom:5px}
+.ss{background:var(--s3);border:1px solid var(--b1);border-radius:var(--rx);
+  padding:3px 7px;font-size:7.5px;font-family:var(--mn);color:var(--td)}
+.ss span{color:var(--tb);font-weight:600;margin-left:2px}
+.scard-last{font-size:8px;color:var(--td);font-family:var(--mn);line-height:1.55;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scard-rbar{padding:0 12px 9px;display:flex;align-items:center;gap:8px}
+.srbar-track{flex:1;height:3px;background:var(--dim2);border-radius:99px;overflow:hidden}
+.srbar-fill{height:100%;border-radius:99px;transition:width .5s;
+  background:linear-gradient(90deg,var(--green),var(--yellow) 55%,var(--red))}
+.srbar-pct{font-size:7.5px;color:var(--td);font-family:var(--mn);flex-shrink:0}
+.scard-actions{padding:7px 12px;border-top:1px solid var(--b1);display:flex;gap:5px;background:rgba(0,0,0,.14)}
+.sabtn{background:none;border:1px solid var(--b1);color:var(--td);border-radius:var(--rx);
+  padding:4px 9px;font-size:8px;cursor:pointer;font-family:var(--mn);transition:.14s}
+.sabtn:hover{border-color:var(--blue);color:var(--blue)}
+.sabtn.ai{border-color:rgba(191,90,242,.32);color:var(--purple)}
+.sabtn.ai:hover{background:rgba(191,90,242,.09)}
+
+/* PHOTO MODAL */
+#phmodal{display:none;position:fixed;inset:0;z-index:8000;
+  background:rgba(0,0,0,.86);align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(4px)}
+#phmodal.open{display:flex}
+.pminner{position:relative;max-width:92vw}
+#pmimg{max-width:100%;max-height:80vh;border-radius:10px;border:1px solid var(--b2);display:block}
+.pminfo{margin-top:8px;font-family:var(--mn);font-size:9px;color:var(--td);text-align:center}
+#pmclose{position:absolute;top:-14px;right:-14px;background:var(--s2);
+  border:1px solid var(--b2);color:var(--text);width:30px;height:30px;
+  border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* AI */
+.ai-wrap{background:linear-gradient(135deg,rgba(191,90,242,.06),rgba(10,132,255,.04));
+  border:1px solid rgba(191,90,242,.18);border-radius:var(--r);padding:14px}
+.ai-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ai-badge{background:rgba(191,90,242,.14);border:1px solid rgba(191,90,242,.28);
+  border-radius:99px;padding:2px 9px;font-size:8px;letter-spacing:2px;
+  color:var(--purple);font-family:var(--mn);text-transform:uppercase}
+.ai-title{font-size:12px;color:var(--tb);font-weight:600}
+#aicontent{font-size:11px;color:var(--text);line-height:1.82;font-family:var(--mn);min-height:40px}
+.ai-load{display:flex;align-items:center;gap:8px;color:var(--td);font-size:10px}
+.dots span{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--purple);
+  animation:db .9s infinite;margin:0 1px}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+#aibtn{margin-top:10px;background:rgba(191,90,242,.09);border:1px solid rgba(191,90,242,.26);
+  color:var(--purple);border-radius:var(--rs);padding:8px 16px;font-size:10px;font-weight:600;
+  cursor:pointer;transition:.18s;display:flex;align-items:center;gap:6px}
+#aibtn:hover{background:rgba(191,90,242,.18)}
+#aibtn:disabled{opacity:.4;cursor:not-allowed}
+
+/* GRAPH */
+.graph-wrap{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:14px;margin-bottom:8px}
+.gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.gt{font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:var(--td);font-family:var(--mn)}
+.gl{display:flex;gap:10px}
+.gli{display:flex;align-items:center;gap:4px;font-size:7.5px;color:var(--td);font-family:var(--mn)}
+.gld{width:6px;height:6px;border-radius:50%}
+#achart{width:100%;height:64px;display:block}
+
+/* LOG */
+.log-wrap{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden;margin-bottom:8px}
+.log-hdr{display:flex;justify-content:space-between;align-items:center;
+  padding:9px 13px;border-bottom:1px solid var(--b1);background:var(--s2)}
+.log-hl{display:flex;align-items:center;gap:7px}
+.log-title{font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:var(--td);font-family:var(--mn)}
+#lcnt{background:var(--dim2);border-radius:99px;padding:1px 7px;font-size:8px;color:var(--td);font-family:var(--mn)}
+.lactions{display:flex;gap:5px}
+#lbox{height:180px;overflow-y:auto;padding:4px 0}
+#lbox::-webkit-scrollbar{width:3px}
+#lbox::-webkit-scrollbar-thumb{background:var(--dim2);border-radius:99px}
+.le{padding:5px 13px;display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid rgba(255,255,255,.028)}
+.lt{color:var(--td);font-family:var(--mn);font-size:9px;flex-shrink:0;padding-top:1px}
+.lm{font-family:var(--mn);font-size:10px;line-height:1.5}
+.lm.alert{color:var(--red)}.lm.warn{color:var(--yellow)}.lm.info{color:var(--blue)}.lm.ok{color:var(--green)}
+
+/* ACTIONS */
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+.abtn{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:13px 14px;display:flex;align-items:center;gap:10px;
+  font-family:var(--fn);font-size:12px;font-weight:500;color:var(--text);
+  cursor:pointer;transition:.18s;text-align:left}
+.abtn:hover{background:var(--s2);border-color:var(--b2)}
+.abtn .ico{font-size:17px;flex-shrink:0}
+.abtn .sub{font-size:8px;color:var(--td);font-family:var(--mn);display:block;margin-top:2px}
+.abtn.rec.recording{border-color:rgba(255,45,85,.42);background:rgba(255,45,85,.05);color:var(--red)}
+.infonote{background:var(--b3c);border:1px solid rgba(10,132,255,.18);border-radius:var(--rs);
+  padding:9px 12px;font-size:9px;color:rgba(10,132,255,.88);font-family:var(--mn);line-height:1.7;margin-bottom:7px}
+
+/* FAB */
+#fab{position:fixed;bottom:22px;right:16px;
+  background:linear-gradient(135deg,var(--purple),var(--blue));
+  color:#fff;border:none;border-radius:50px;width:50px;height:50px;font-size:21px;
+  cursor:pointer;box-shadow:0 4px 22px rgba(191,90,242,.42);
+  display:flex;align-items:center;justify-content:center;transition:.18s;z-index:100}
+#fab:active{transform:scale(.92)}
+
+/* TOAST */
+#toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);
+  background:var(--s2);border:1px solid var(--b2);border-radius:var(--rs);
+  padding:7px 14px;font-family:var(--mn);font-size:10px;color:var(--text);
+  opacity:0;pointer-events:none;transition:opacity .28s;white-space:nowrap;z-index:300;
+  box-shadow:0 4px 20px rgba(0,0,0,.4)}
+
+/* KEYFRAMES */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes db{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="ld-brand">
+    <div class="ld-icon">🎓</div>
+    <div><div class="ld-name">Proctor<em>AI</em></div><div class="ld-ver">v5.0 — SINAV GÖZETİM</div></div>
+  </div>
+  <div class="ld-ring" id="ldr"></div>
+  <div id="ld-t">MODELLER YÜKLENİYOR</div>
+  <div class="ld-bar"><div class="ld-bar-f" id="ldb"></div></div>
+  <div id="ld-d">Başlatılıyor...</div>
+  <button id="ld-retry" onclick="location.reload()">🔄 Yeniden Dene</button>
+</div>
+
+<header>
+  <div class="hdr-l">
+    <div class="hdr-ico">🎓</div>
+    <div>
+      <div class="hdr-name">Proctor<em>AI</em></div>
+      <div class="hdr-sub">KİŞİ BAZLI GÖZETİM SİSTEMİ v5</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div id="rpill"><div class="rdot"></div>REC</div>
+    <div class="spill"><div class="led" id="led"></div><span id="ledtxt">Başlıyor</span></div>
+  </div>
+</header>
+
+<div id="abanner"></div>
+
+<div class="camwrap">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="cam-flash"></div>
+  <div class="cc tl"></div><div class="cc tr"></div>
+  <div class="cc bl"></div><div class="cc br"></div>
+  <div class="cam-tags">
+    <div class="ctag live">● CANLI</div>
+    <div class="ctag" id="stimer">00:00</div>
+    <div class="ctag" id="fpstag">-- FPS</div>
+    <div class="ctag" id="sharptag" style="display:none"></div>
+  </div>
+</div>
+
+<div class="page">
+
+  <div class="risk-card">
+    <div class="risk-top">
+      <div class="risk-left">
+        <div class="rl-lbl">CANLI RİSK SKORU</div>
+        <div class="rl-num" id="rnum">0<sup>%</sup></div>
+        <div class="risk-badge">✓ SINAV MODU — DÜŞÜK HASSASİYET</div>
+      </div>
+      <div class="risk-right">
+        <div class="rr-status" id="rstatus" style="color:var(--green)">● Düşük Risk</div>
+        <div class="rr-cnt" id="revents">0 toplam olay</div>
+      </div>
+    </div>
+    <div class="rbar-track"><div class="rbar-fill" id="rbar"></div></div>
+  </div>
+
+  <div class="sg">
+    <div class="sgc" id="card-kafa"><div class="ico">🙅</div><div class="lbl">Kafa</div><div class="num" id="cnt-kafa">0</div><div class="sub" id="trend-kafa"></div></div>
+    <div class="sgc" id="card-goz"><div class="ico">👁</div><div class="lbl">Göz</div><div class="num" id="cnt-goz">0</div><div class="sub" id="trend-goz"></div></div>
+    <div class="sgc" id="card-el"><div class="ico">✋</div><div class="lbl">El</div><div class="num" id="cnt-el">0</div><div class="sub" id="trend-el"></div></div>
+    <div class="sgc" id="card-yuz"><div class="ico">😶</div><div class="lbl">Yüz</div><div class="num" id="cnt-yuz">0</div><div class="sub" id="trend-yuz"></div></div>
+  </div>
+
+  <div class="drs">
+    <div class="dr ok" id="row-kafa"><div class="dr-ico">🙅</div><div class="dr-body"><div class="dr-lbl">KAFA HAREKETİ</div><div class="dr-val ok" id="val-kafa">Düz bakıyor ✓</div><div class="dr-meta" id="meta-kafa">—</div></div><div class="dr-end"><div class="dr-bt"><div class="dr-bf" id="bar-kafa"></div></div><div class="dr-conf" id="conf-kafa">0%</div></div></div>
+    <div class="dr ok" id="row-goz"><div class="dr-ico">👁</div><div class="dr-body"><div class="dr-lbl">GÖZ HAREKETİ</div><div class="dr-val ok" id="val-goz">Merkeze bakıyor ✓</div><div class="dr-meta" id="meta-goz">Kırpma: 0 | Sapma: 0</div></div><div class="dr-end"><div class="dr-bt"><div class="dr-bf" id="bar-goz"></div></div><div class="dr-conf" id="conf-goz">0%</div></div></div>
+    <div class="dr ok" id="row-yuz"><div class="dr-ico">😶</div><div class="dr-body"><div class="dr-lbl">YÜZ DURUMU</div><div class="dr-val ok" id="val-yuz">Görünüyor ✓</div><div class="dr-meta" id="meta-yuz">—</div></div><div class="dr-end"><div class="dr-bt"><div class="dr-bf" id="bar-yuz"></div></div><div class="dr-conf" id="conf-yuz">0%</div></div></div>
+    <div class="dr ok" id="row-el"><div class="dr-ico">✋</div><div class="dr-body"><div class="dr-lbl">EL TESPİTİ</div><div class="dr-val ok" id="val-el">El görünmüyor ✓</div><div class="dr-meta" id="meta-el">—</div></div><div class="dr-end"><div class="dr-bt"><div class="dr-bf" id="bar-el"></div></div><div class="dr-conf" id="conf-el">0%</div></div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tbtn active" onclick="setTab('sus',this)">🔍 Şüpheliler <span class="tbadge" id="tbs">0</span></button>
+    <button class="tbtn" onclick="setTab('ai',this)">✦ AI Analiz</button>
+    <button class="tbtn" onclick="setTab('act',this)">📈 Aktivite</button>
+    <button class="tbtn" onclick="setTab('log',this)">📋 Loglar</button>
+  </div>
+
+  <div class="tpane active" id="tab-sus">
+    <div class="sus-wrap">
+      <div class="sus-hdr">
+        <div class="sus-hl"><span class="sus-title">Şüpheli Kişiler</span><span id="scbadge">0 kişi</span></div>
+        <button class="gbtn" onclick="exportAll()">📊 Tüm Raporlar</button>
+      </div>
+      <div id="slist">
+        <div class="semp">Henüz şüpheli tespit edilmedi.<span class="hint">Risk %60+ kişiler otomatik eklenir.<br>Fotoğraf yalnızca NET görüntüde çekilir (Laplacian analizi).</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tpane" id="tab-ai">
+    <div class="ai-wrap">
+      <div class="ai-hdr"><div class="ai-badge">✦ AI</div><div class="ai-title">Davranış Analizi</div></div>
+      <div id="aicontent"><span style="color:var(--td);font-size:10px">Analiz için aşağıdaki butona basın veya 30 saniyede otomatik çalışır.</span></div>
+      <button id="aibtn" onclick="runAI()"><span>✦</span> Şimdi Analiz Et</button>
+    </div>
+  </div>
+
+  <div class="tpane" id="tab-act">
+    <div class="graph-wrap">
+      <div class="gh">
+        <div class="gt">Aktivite Geçmişi — 60s</div>
+        <div class="gl">
+          <div class="gli"><div class="gld" style="background:var(--red)"></div>Yüksek</div>
+          <div class="gli"><div class="gld" style="background:var(--yellow)"></div>Orta</div>
+          <div class="gli"><div class="gld" style="background:var(--green)"></div>Düşük</div>
+        </div>
+      </div>
+      <canvas id="achart"></canvas>
+    </div>
+  </div>
+
+  <div class="tpane" id="tab-log">
+    <div class="log-wrap">
+      <div class="log-hdr">
+        <div class="log-hl"><span class="log-title">Olay Kayıtları</span><span id="lcnt">0</span></div>
+        <div class="lactions">
+          <button class="gbtn" onclick="exportLog()">📄 TXT</button>
+          <button class="gbtn" onclick="clearLog()">Temizle</button>
+        </div>
+      </div>
+      <div id="lbox"></div>
+    </div>
+  </div>
+
+  <div class="infonote">ℹ️ Video kaydı <b>WebM</b> formatında kaydedilir. İzlemek için <b>VLC Media Player</b> veya Chrome/Edge kullanın. Windows Media Player desteklemez.</div>
+  <div class="agrid">
+    <button class="abtn rec" id="recbtn" onclick="toggleRec()"><div class="ico">⏺</div><div><div id="reclbl">Video Kaydı Başlat</div><div class="sub">WebM · VLC ile açın</div></div></button>
+    <button class="abtn" onclick="exportReport()"><div class="ico">📊</div><div><div>Tam Rapor</div><div class="sub">TXT · Tüm kişiler</div></div></button>
+    <button class="abtn" onclick="snapNow()"><div class="ico">📷</div><div><div>Anlık Fotoğraf</div><div class="sub">JPEG · NET check dahil</div></div></button>
+    <button class="abtn" onclick="resetAll()"><div class="ico">🔄</div><div><div>Sıfırla</div><div class="sub">Tüm veri · Kişiler</div></div></button>
+  </div>
+
+</div>
+
+<div id="phmodal">
+  <div class="pminner">
+    <button id="pmclose" onclick="closePM()">✕</button>
+    <img id="pmimg" src="" alt="">
+    <div class="pminfo" id="pminfo"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<button id="fab" onclick="runAI()" title="AI Analiz">✦</button>
+
+<script>
+/* ═══════════════ UTILS ════════════════════════ */
+function loadScript(url){
+  return new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src=url;s.async=true;
+    s.onload=res;s.onerror=()=>rej(new Error('Yüklenemedi: '+url));
+    document.head.appendChild(s);
+  });
+}
+const G=id=>document.getElementById(id);
+function setLD(t){G('ld-d').textContent=t}
+function setLDB(p){G('ldb').style.width=p+'%'}
+function showRetry(r){G('ldr').classList.add('error');G('ld-t').textContent='YÜKLEME BAŞARISIZ';setLD(r);G('ld-retry').style.display='block';}
+let ldTimer=setTimeout(()=>showRetry('Model 60sn yüklenemedi. İnternet bağlantısını kontrol et.'),60000);
+
+function setTab(name,btn){
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tpane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');G('tab-'+name).classList.add('active');
+}
+
+/* ═══════════════ HASSASİYET — SINAV MODU ════ */
+const EAR_TH=0.22, EAR_LONG=12;
+const GAZE_W=35, GAZE_A=65;
+const HEAD_W=28, HEAD_A=55;
+const HAND_W=120, HAND_A=200;
+const SHARP_TH=70;   // Laplacian variance eşiği
+const FACE_TH=0.15;
+const MAX_PHOTOS=8;
+const PHOTO_RISK_TH=62;
+
+/* ═══════════════ STATE ══════════════════════ */
+const counts={kafa:0,goz:0,el:0,yuz:0};
+const cds={};
+let sonKafa='duz', sonGoz='merkez';
+let yuzKayip=0, elCd=false;
+let riskScore=0, totalEvents=0;
+let allLogs=[];
+let sessionStart=new Date();
+let frameCount=0, fpsCnt=0;
+const SM=8;
+const kafaBuf=[], gozBuf=[];
+let blinkCnt=0, gazeDev=0;
+let eyeCloseF=0, gazeOffF=0, headF=0, handF=0;
+const GS=60;
+const actData=new Array(GS).fill(0);
+const pdb={};
+let nextPID=1;
+let dirty=false;
+let lastSharp=0;
+
+/* ═══════════════ LAPLACIAN SHARPNESS ════════
+   Görüntü keskinliğini Laplacian varyansıyla ölçer.
+   Yüksek varyans = net kenarlar = net görüntü.
+   SHARP_TH altında bulanık sayılır, fotoğraf çekilmez.
+   ═══════════════════════════════════════════ */
+const _sc=document.createElement('canvas');
+const _sx=_sc.getContext('2d',{willReadFrequently:true});
+
+function measureSharpness(srcCanvas,rx=0,ry=0,rw=0,rh=0){
+  try{
+    const sw=rw||srcCanvas.width, sh=rh||srcCanvas.height;
+    const SZ=64;
+    _sc.width=SZ; _sc.height=Math.max(1,Math.round(sh/sw*SZ));
+    _sx.drawImage(srcCanvas,rx,ry,sw,sh,0,0,_sc.width,_sc.height);
+    const {data,width:w,height:h}=_sx.getImageData(0,0,_sc.width,_sc.height);
+    // Grayscale
+    const g=new Float32Array(w*h);
+    for(let i=0;i<w*h;i++) g[i]=data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114;
+    // Laplacian [0,1,0;1,-4,1;0,1,0]
+    let s=0,s2=0,n=0;
+    for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+      const l=g[(y-1)*w+x]+g[(y+1)*w+x]+g[y*w+x-1]+g[y*w+x+1]-4*g[y*w+x];
+      s+=l;s2+=l*l;n++;
+    }
+    const mean=s/n;
+    return Math.min(999,s2/n-mean*mean); // variance
+  }catch{return 999;}
+}
+
+/* ═══════════════ TOAST ══════════════════════ */
+let toastT=null;
+function toast(msg,color='var(--text)'){
+  const t=G('toast');t.textContent=msg;t.style.color=color;t.style.opacity='1';
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.style.opacity='0';},2400);
+}
+
+/* ═══════════════ KİŞİ TAKİP ════════════════ */
+function matchOrCreate(lm){
+  const xs=lm.map(p=>p.x),ys=lm.map(p=>p.y);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2;
+  const cy=(Math.min(...ys)+Math.max(...ys))/2;
+  let best=null,bd=FACE_TH;
+  for(const [id,p] of Object.entries(pdb)){
+    const d=Math.hypot(cx-p.cx,cy-p.cy);
+    if(d<bd){bd=d;best=id;}
+  }
+  if(best){pdb[best].cx=cx;pdb[best].cy=cy;pdb[best].ls=Date.now();return best;}
+  const id='P'+nextPID++;
+  pdb[id]={id,cx,cy,risk:0,counts:{kafa:0,goz:0,el:0},photos:[],events:[],
+    fs:new Date().toLocaleTimeString('tr-TR'),ls:Date.now(),pcd:false};
+  log('👤 Yeni kişi: '+id,'info');
+  return id;
+}
+
+function addPRisk(pid,val,msg){
+  const p=pdb[pid];if(!p)return;
+  p.risk=Math.min(100,p.risk+val);
+  if(msg){p.events.push({t:new Date().toLocaleTimeString('tr-TR'),m:msg});if(p.events.length>50)p.events.shift();}
+  if(p.risk>=PHOTO_RISK_TH&&!p.pcd&&p.photos.length<MAX_PHOTOS){
+    p.pcd=true;capPhoto(pid);setTimeout(()=>{if(pdb[pid])pdb[pid].pcd=false;},6000);
+  }
+  if(p.risk>=PHOTO_RISK_TH) dirty=true;
+}
+
+/* ═══════════════ NET FOTOĞRAF ═══════════════
+   1. Video frame'i canvas'a çiz (aynalı düzelt)
+   2. Yüz bölgesini kırp
+   3. Laplacian variance ile netlik ölç
+   4. SHARP_TH altındaysa çekme, üstündeyse kaydet
+   ═══════════════════════════════════════════ */
+function capPhoto(pid){
+  const p=pdb[pid];if(!p)return;
+  const W=video.videoWidth||640, H=video.videoHeight||480;
+  const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
+  const tc=tmp.getContext('2d',{willReadFrequently:true});
+  tc.save();tc.scale(-1,1);tc.drawImage(video,-W,0,W,H);tc.restore();
+
+  // Yüz bounding box
+  const mx=W*.09, my=H*.12;
+  const fx=Math.max(0,p.cx*W-W*.13-mx);
+  const fy=Math.max(0,p.cy*H-H*.16-my);
+  const fw=Math.min(W-fx,W*.28+mx*2);
+  const fh=Math.min(H-fy,H*.34+my*2);
+
+  // Keskinlik ölç — SADECE yüz bölgesinde
+  const sharp=measureSharpness(tmp,fx,fy,fw,fh);
+
+  if(sharp<SHARP_TH){
+    log(`📷 ${pid} — Bulanık görüntü, atlandı (keskinlik:${Math.round(sharp)}<${SHARP_TH})`,'warn');
+    toast(`❌ Bulanık görüntü — fotoğraf atlandı (${Math.round(sharp)})`, 'var(--yellow)');
+    setTimeout(()=>{if(pdb[pid])pdb[pid].pcd=false;},2000);
+    return;
+  }
+
+  const fc=document.createElement('canvas');
+  fc.width=Math.round(fw);fc.height=Math.round(fh);
+  const fctx=fc.getContext('2d');
+  fctx.drawImage(tmp,fx,fy,fw,fh,0,0,fw,fh);
+  // Zaman damgası
+  fctx.fillStyle='rgba(0,0,0,.55)';fctx.fillRect(0,fc.height-16,fc.width,16);
+  fctx.fillStyle='#00f07a';fctx.font='bold 9px monospace';
+  fctx.fillText(`${pid} · ${new Date().toLocaleTimeString('tr-TR')} · S:${Math.round(sharp)}`,3,fc.height-4);
+
+  const url=fc.toDataURL('image/jpeg',.88);
+  p.photos.push({url,t:new Date().toLocaleTimeString('tr-TR'),risk:Math.round(p.risk),s:Math.round(sharp)});
+
+  // Flash
+  const fl=G('cam-flash');fl.style.opacity='.38';setTimeout(()=>{fl.style.opacity='0';},110);
+
+  log(`📷 ${pid} NET fotoğraf çekildi — keskinlik:${Math.round(sharp)} risk:%${Math.round(p.risk)}`,'ok');
+  toast(`✅ ${pid} fotoğrafı kaydedildi — keskinlik: ${Math.round(sharp)}`,'var(--green)');
+  dirty=true;
+}
+
+/* ═══════════════ SUSPECTS UI ════════════════ */
+setInterval(()=>{
+  for(const p of Object.values(pdb)) p.risk=Math.max(0,p.risk-.8);
+  if(!dirty)return;dirty=false;renderSuspects();
+},900);
+
+function renderSuspects(){
+  const all=Object.values(pdb).filter(p=>p.risk>=PHOTO_RISK_TH||p.photos.length>0||p.events.length>2);
+  all.sort((a,b)=>b.risk-a.risk);
+  G('scbadge').textContent=all.length+' kişi';
+  G('tbs').textContent=all.length;
+  const list=G('slist');
+  if(!all.length){
+    list.innerHTML='<div class="semp">Henüz şüpheli tespit edilmedi.<span class="hint">Risk %60+ kişiler buraya eklenir.<br>Fotoğraflar yalnızca net görüntüde çekilir.</span></div>';
+    return;
+  }
+  all.forEach(p=>{
+    let card=list.querySelector(`.scard[data-pid="${p.id}"]`);
+    const lv=p.risk>=70?'high':p.risk>=45?'medium':'';
+    const rc=p.risk>=70?'high':p.risk>=45?'medium':'low';
+    if(!card){
+      card=document.createElement('div');
+      card.className='scard '+lv;card.dataset.pid=p.id;
+      list.appendChild(card);
+    } else card.className='scard '+lv;
+
+    const ph4=p.photos.slice(-4);
+    const phHtml=p.photos.length>0
+      ? `<div class="sphoto-grid">${ph4.map(ph=>`<img class="sphoto" src="${ph.url}" title="${ph.t} | Risk%${ph.risk} | Keskinlik:${ph.s}" onclick="openPM('${ph.url}','${p.id} · ${ph.t} · Keskinlik:${ph.s}')">`).join('')}</div><div class="sphoto-cnt">${p.photos.length} fotoğraf</div>`
+      : '<div class="sphoto-ph">👤</div>';
+
+    const last=p.events.length>0?p.events[p.events.length-1].m:'Gözlemleniyor';
+    card.innerHTML=`
+      <div class="scard-body">
+        <div class="scard-photos">${phHtml}</div>
+        <div class="scard-info">
+          <div class="scard-idrow"><span class="scard-id">${p.id}</span><span class="srb ${rc}">%${Math.round(p.risk)}</span></div>
+          <div class="scard-stats">
+            <div class="ss">Kafa<span>${p.counts.kafa}</span></div>
+            <div class="ss">Göz<span>${p.counts.goz}</span></div>
+            <div class="ss">El<span>${p.counts.el}</span></div>
+            <div class="ss">Foto<span>${p.photos.length}</span></div>
+          </div>
+          <div class="scard-last">📌 ${last}</div>
+          <div class="scard-last">🕐 ${p.fs}</div>
+        </div>
+      </div>
+      <div class="scard-rbar">
+        <span style="font-size:7px;color:var(--td);font-family:var(--mn)">RİSK</span>
+        <div class="srbar-track"><div class="srbar-fill" style="width:${Math.round(p.risk)}%"></div></div>
+        <span class="srbar-pct">${Math.round(p.risk)}%</span>
+      </div>
+      <div class="scard-actions">
+        <button class="sabtn" onclick="exportPerson('${p.id}')">📋 Rapor</button>
+        ${p.photos.length>0?`<button class="sabtn" onclick="dlPhotos('${p.id}')">💾 Fotoğraflar</button>`:''}
+        <button class="sabtn ai" onclick="runPersonAI('${p.id}')">✦ AI Analiz</button>
+      </div>`;
+  });
+  // Sil
+  list.querySelectorAll('.scard').forEach(c=>{if(!all.find(p=>p.id===c.dataset.pid))c.remove();});
+}
+
+function openPM(src,info){G('pmimg').src=src;G('pminfo').textContent=info;G('phmodal').classList.add('open');}
+function closePM(){G('phmodal').classList.remove('open');}
+G('phmodal').addEventListener('click',function(e){if(e.target===this)closePM();});
+
+function dlPhotos(pid){
+  const p=pdb[pid];if(!p||!p.photos.length)return;
+  p.photos.forEach((ph,i)=>{const a=document.createElement('a');a.href=ph.url;a.download=`${pid}-foto${i+1}-r${ph.risk}-s${ph.s}.jpg`;a.click();});
+}
+
+function exportPerson(pid){
+  const p=pdb[pid];if(!p)return;
+  let t='╔══════════════════════════════════════════╗\n║      PROCTORAI v5 — KİŞİ RAPORU         ║\n╚══════════════════════════════════════════╝\n\n';
+  t+=`Kişi: ${p.id} | Risk: %${Math.round(p.risk)} | Net Foto: ${p.photos.length}\n`;
+  t+=`İlk Görülme: ${p.fs} | Rapor: ${new Date().toLocaleString('tr-TR')}\n\n`;
+  t+=`Kafa:${p.counts.kafa}  Göz:${p.counts.goz}  El:${p.counts.el}\n\n`;
+  t+='FOTOĞRAF KALİTELERİ:\n';
+  p.photos.forEach((ph,i)=>{t+=`  Foto${i+1}: ${ph.t} | Risk%${ph.risk} | Keskinlik:${ph.s}\n`;});
+  t+='\nOLAY AKIŞI:\n';
+  p.events.forEach(e=>{t+=`  [${e.t}] ${e.m}\n`;});
+  dl(`${pid}-rapor-${Date.now()}.txt`,t,'text/plain');
+}
+
+function exportAll(){
+  const all=Object.values(pdb).filter(p=>p.risk>=40||p.events.length>0);
+  if(!all.length){alert('Şüpheli yok.');return;}
+  const dur=Math.floor((Date.now()-sessionStart)/1000);
+  let t='╔══════════════════════════════════════════════════╗\n║   PROCTORAI v5 — TÜM ŞÜPHELİLER RAPORU         ║\n╚══════════════════════════════════════════════════╝\n\n';
+  t+=`Tarih: ${new Date().toLocaleString('tr-TR')} | Süre: ${Math.floor(dur/60)}dk ${dur%60}sn\n`;
+  t+=`Şüpheli: ${all.length} | Toplam Olay: ${totalEvents}\n\n`;
+  all.sort((a,b)=>b.risk-a.risk).forEach(p=>{
+    t+='═'.repeat(50)+'\n';
+    t+=`${p.id} | Risk:%${Math.round(p.risk)} | NetFoto:${p.photos.length} | ${p.fs}\n`;
+    t+=`Kafa:${p.counts.kafa} Göz:${p.counts.goz} El:${p.counts.el}\n`;
+    p.events.forEach(e=>{t+=`  [${e.t}] ${e.m}\n`;});
+    t+='\n';
+  });
+  dl(`proctorai-tum-${Date.now()}.txt`,t,'text/plain');
+}
+
+/* ═══════════════ VIDEO KAYIT ════════════════
+   BUG FIX: isRec=true ÖNCE set edilmeli!
+   Aksi takdirde drawComposite ilk frame'de
+   if(!isRec)return diyerek çıkıyor ve
+   requestAnimationFrame zinciri kırılıyor →
+   kayıt boş/kısa geliyor.
+   ═══════════════════════════════════════════ */
+let mediaRec=null, chunks=[];
+let isRec=false;
+const video=G('video');
+const canvas=G('overlay');
+const ctx=canvas.getContext('2d');
+
+async function toggleRec(){if(!isRec)await startRec();else stopRec();}
+
+async function startRec(){
+  try{
+    const CC=document.createElement('canvas');CC.width=640;CC.height=480;
+    const cctx=CC.getContext('2d');
+
+    // ✅ FIX: isRec=true ÖNCE — drawComposite loop'u kırılmasın
+    isRec=true;
+
+    function drawComposite(){
+      if(!isRec)return;
+      cctx.save();cctx.scale(-1,1);cctx.drawImage(video,-640,0,640,480);cctx.restore();
+      cctx.drawImage(canvas,0,0,640,480);
+      cctx.fillStyle='rgba(0,0,0,.62)';cctx.fillRect(0,0,640,22);
+      cctx.fillStyle='#00f07a';cctx.font='bold 10px JetBrains Mono,monospace';
+      const sus=Object.values(pdb).filter(p=>p.risk>=PHOTO_RISK_TH).length;
+      cctx.fillText(`ProctorAI v5 | ${new Date().toLocaleTimeString('tr-TR')} | Risk:%${Math.round(riskScore)} | Olay:${totalEvents} | Şüpheli:${sus}`,5,15);
+      requestAnimationFrame(drawComposite);
+    }
+    drawComposite();
+
+    const stream=CC.captureStream(25);
+    chunks=[];
+    const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+    let mime='';for(const t of types){if(MediaRecorder.isTypeSupported(t)){mime=t;break;}}
+    mediaRec=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+    mediaRec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
+    mediaRec.onstop=saveRec;
+    mediaRec.start(500);
+
+    G('recbtn').classList.add('recording');G('reclbl').textContent='Kaydı Durdur';
+    G('rpill').style.display='flex';
+    log('📹 Video kaydı başladı — WebM formatı','info');
+  }catch(e){
+    isRec=false;
+    log('❌ Video başlatılamadı: '+e.message,'alert');
+    alert('Video kaydı başlatılamadı: '+e.message);
+  }
+}
+
+function stopRec(){
+  if(mediaRec&&mediaRec.state!=='inactive')mediaRec.stop();
+  isRec=false;
+  G('recbtn').classList.remove('recording');G('reclbl').textContent='Video Kaydı Başlat';
+  G('rpill').style.display='none';
+  log('📹 Video durduruldu, kaydediliyor...','info');
+}
+
+function saveRec(){
+  if(!chunks.length){log('❌ Video verisi boş!','alert');return;}
+  const blob=new Blob(chunks,{type:chunks[0]?.type||'video/webm'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`proctorai-${Date.now()}.webm`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),8000);
+  log(`✅ Video indirildi — ${(blob.size/1024/1024).toFixed(1)}MB`,'ok');
+}
+
+/* ═══════════════ SNAPSHOT ═══════════════════ */
+function snapNow(){
+  const W=video.videoWidth||640,H=video.videoHeight||480;
+  const s=document.createElement('canvas');s.width=W;s.height=H;
+  const sc=s.getContext('2d',{willReadFrequently:true});
+  sc.save();sc.scale(-1,1);sc.drawImage(video,-W,0,W,H);sc.restore();
+  const sharp=measureSharpness(s);
+  sc.drawImage(canvas,0,0,W,H);
+  sc.fillStyle='rgba(0,0,0,.55)';sc.fillRect(0,0,W,20);
+  sc.fillStyle='#00f07a';sc.font='bold 10px monospace';
+  sc.fillText(`ProctorAI v5 | ${new Date().toLocaleTimeString('tr-TR')} | Risk:%${Math.round(riskScore)} | S:${Math.round(sharp)}`,4,14);
+  const fl=G('cam-flash');fl.style.opacity='.42';setTimeout(()=>{fl.style.opacity='0';},140);
+  const a=document.createElement('a');a.href=s.toDataURL('image/jpeg',.92);
+  a.download=`snapshot-${Date.now()}-s${Math.round(sharp)}.jpg`;a.click();
+  const msg=sharp>=SHARP_TH?`✅ Net fotoğraf — keskinlik:${Math.round(sharp)}`:`⚠️ Bulanık görüntü (${Math.round(sharp)}) — yine de kaydedildi`;
+  toast(msg,sharp>=SHARP_TH?'var(--green)':'var(--yellow)');
+  log(`📷 Snapshot — Keskinlik:${Math.round(sharp)}`,'ok');
+}
+
+/* ═══════════════ RISK ═══════════════════════ */
+function updateRisk(){
+  const p=Math.min(100,Math.round(riskScore));
+  G('rbar').style.width=p+'%';
+  G('rnum').innerHTML=p+'<sup>%</sup>';
+  G('rbar').style.filter=p>70?'drop-shadow(0 0 6px #ff2d55)':'none';
+  const s=G('rstatus');
+  if(p<30){s.textContent='● Düşük Risk';s.style.color='var(--green)';}
+  else if(p<60){s.textContent='▲ Orta Risk';s.style.color='var(--yellow)';}
+  else{s.textContent='⬛ Yüksek Risk';s.style.color='var(--red)';}
+  G('revents').textContent=totalEvents+' toplam olay';
+}
+function addRisk(v){riskScore=Math.min(100,riskScore+v);updateRisk();}
+
+let bannerT=null;
+function triggerAlert(type,msg,risk=30,pid=null){
+  if(cds[type])return;cds[type]=true;
+  counts[type]++;totalEvents++;
+  G('cnt-'+type).textContent=counts[type];
+  const card=G('card-'+type);
+  if(card){card.classList.add('hot');setTimeout(()=>card.classList.remove('hot'),500);}
+  const tr=G('trend-'+type);
+  if(tr){tr.textContent='↑'+counts[type];tr.style.color='var(--red)';}
+  addRisk(risk);
+  const full=pid?`[${pid}] ${msg}`:msg;
+  const b=G('abanner');b.textContent='🚨 '+full;b.style.display='block';
+  clearTimeout(bannerT);bannerT=setTimeout(()=>{b.style.display='none';},3500);
+  G('led').className='led alert';G('ledtxt').textContent='UYARI!';
+  log('🚨 '+full,'alert');
+  if(pid&&pdb[pid]){
+    pdb[pid].counts[type]=(pdb[pid].counts[type]||0)+1;
+    addPRisk(pid,risk,msg);dirty=true;
+  }
+  setTimeout(()=>{cds[type]=false;if(riskScore<50){G('led').className='led live';G('ledtxt').textContent='Aktif';}},3500);
+}
+
+function warnRow(type,msg){
+  if(cds['w_'+type])return;cds['w_'+type]=true;
+  log('⚠ '+msg,'warn');
+  setTimeout(()=>{cds['w_'+type]=false;},2500);
+}
+
+function setRow(id,text,level,meta,conf){
+  const v=G('val-'+id),row=G('row-'+id);
+  if(v){v.textContent=text;v.className='dr-val '+level;}
+  if(row){row.className='dr '+level;}
+  const bar=G('bar-'+id);
+  if(bar){bar.style.width=level==='ok'?'10%':level==='warn'?'52%':'94%';bar.style.background=level==='ok'?'var(--green)':level==='warn'?'var(--yellow)':'var(--red)';}
+  if(meta){const m=G('meta-'+id);if(m)m.textContent=meta;}
+  if(conf!==undefined){const c=G('conf-'+id);if(c)c.textContent=Math.round(conf)+'%';}
+}
+
+/* ═══════════════ LOG ════════════════════════ */
+function log(msg,type='info'){
+  const t=new Date().toLocaleTimeString('tr-TR');allLogs.push({t,msg,type});
+  G('lcnt').textContent=allLogs.length;
+  const box=G('lbox');
+  const el=document.createElement('div');el.className='le';
+  el.innerHTML=`<span class="lt">${t}</span><span class="lm ${type}">${msg}</span>`;
+  box.prepend(el);if(box.children.length>200)box.removeChild(box.lastChild);
+}
+function clearLog(){G('lbox').innerHTML='';allLogs=[];G('lcnt').textContent='0';}
+function exportLog(){dl(`proctorai-log-${Date.now()}.txt`,allLogs.map(e=>`[${e.t}] [${e.type.toUpperCase()}] ${e.msg}`).join('\n'),'text/plain');}
+function exportReport(){
+  const dur=Math.floor((Date.now()-sessionStart)/1000);
+  let t='╔══════════════════════════════════════════════════╗\n║          PROCTORAI v5 — TAM SINAV RAPORU         ║\n╚══════════════════════════════════════════════════╝\n\n';
+  t+=`Başlangıç: ${sessionStart.toLocaleString('tr-TR')} | Süre: ${Math.floor(dur/60)}dk ${dur%60}sn\n`;
+  t+=`Olay: ${totalEvents} | Risk: %${Math.round(riskScore)}\nKafa:${counts.kafa} Göz:${counts.goz} El:${counts.el} Yüz:${counts.yuz}\n\n`;
+  const sus=Object.values(pdb).filter(p=>p.events.length>0);
+  if(sus.length>0){
+    t+='KİŞİ BAZLI ÖZET:\n\n';
+    sus.sort((a,b)=>b.risk-a.risk).forEach(p=>{
+      t+=`  ${p.id} | %${Math.round(p.risk)} | Kafa:${p.counts.kafa} Göz:${p.counts.goz} El:${p.counts.el} | NetFoto:${p.photos.length} | ${p.fs}\n`;
+    });t+='\n';
+  }
+  t+='ZAMAN AKIŞI:\n\n';
+  allLogs.forEach(e=>{t+=`[${e.t}] [${e.type.toUpperCase().padEnd(5)}] ${e.msg}\n`;});
+  dl(`proctorai-rapor-${Date.now()}.txt`,t,'text/plain');
+}
+function dl(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();}
+
+function resetAll(){
+  if(!confirm('Tüm veriler ve kişi kayıtları sıfırlansın mı?'))return;
+  ['kafa','goz','el','yuz'].forEach(k=>{counts[k]=0;G('cnt-'+k).textContent='0';G('trend-'+k).textContent='';});
+  riskScore=0;totalEvents=0;blinkCnt=0;gazeDev=0;
+  allLogs=[];G('lbox').innerHTML='';G('lcnt').textContent='0';
+  sessionStart=new Date();updateRisk();
+  Object.keys(pdb).forEach(k=>delete pdb[k]);nextPID=1;
+  G('slist').innerHTML='<div class="semp">Sıfırlandı.<span class="hint">Yeni seans başladı.</span></div>';
+  G('scbadge').textContent='0 kişi';G('tbs').textContent='0';
+  G('aicontent').innerHTML='<span style="color:var(--td);font-size:10px">Sıfırlandı.</span>';
+  log('Seans sıfırlandı','info');
+}
+
+/* ═══════════════ CANVAS ══════════════════════ */
+function syncCanvas(){if(video.videoWidth&&canvas.width!==video.videoWidth){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}}
+
+function drawBox(lm,W,H,level,label){
+  const xs=lm.map(p=>p.x*W),ys=lm.map(p=>p.y*H);
+  const x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);
+  const px=x1-14,py=y1-18,pw=x2-x1+28,ph=y2-y1+32;
+  const C={ok:'rgba(0,240,122,',warn:'rgba(255,214,10,',alert:'rgba(255,45,85,'}[level]||'rgba(0,240,122,';
+  if(level==='alert'){
+    const a=.11+.07*Math.sin(Date.now()/90);
+    ctx.fillStyle=C+a+')';ctx.fillRect(px,py,pw,ph);
+    ctx.strokeStyle=C+'.9)';ctx.lineWidth=2;ctx.strokeRect(px,py,pw,ph);
+    const lw=ctx.measureText(label||'⚠ ŞÜPHELİ').width+12;
+    ctx.fillStyle='rgba(255,45,85,.9)';ctx.fillRect(px,py-22,lw,20);
+    ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.fillText(label||'⚠ ŞÜPHELİ',px+5,py-8);
+  }else if(level==='warn'){
+    ctx.strokeStyle=C+'.72)';ctx.lineWidth=1.5;ctx.strokeRect(px,py,pw,ph);
+    ctx.fillStyle=C+'.07)';ctx.fillRect(px,py,pw,ph);
+    if(label){const lw=ctx.measureText(label).width+10;ctx.fillStyle=C+'.8)';ctx.fillRect(px,py-18,lw,16);ctx.fillStyle='#000';ctx.font='bold 9px sans-serif';ctx.fillText(label,px+4,py-6);}
+  }else{
+    ctx.strokeStyle=C+'.36)';ctx.lineWidth=1;ctx.strokeRect(px,py,pw,ph);
+    if(label){ctx.fillStyle=C+'.75)';ctx.font='9px monospace';ctx.fillText(label,px+2,py-3);}
+  }
+  const cl=13;ctx.strokeStyle=C+'.86)';ctx.lineWidth=2;
+  [[px,py],[px+pw,py],[px,py+ph],[px+pw,py+ph]].forEach(([cx_,cy_])=>{
+    const sx=cx_===px?1:-1,sy=cy_===py?1:-1;
+    ctx.beginPath();ctx.moveTo(cx_+sx*cl,cy_);ctx.lineTo(cx_,cy_);ctx.lineTo(cx_,cy_+sy*cl);ctx.stroke();
+  });
+}
+
+function drawIris(pt,W,H,col){
+  ctx.beginPath();ctx.arc(pt.x*W,pt.y*H,3.5,0,Math.PI*2);
+  ctx.fillStyle=col;ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1;ctx.stroke();
+}
+
+function calcEAR(lm,t,b,l,r){try{return Math.abs(lm[t].y-lm[b].y)/(Math.abs(lm[l].x-lm[r].x)||.001);}catch{return .3;}}
+function smooth(buf,val){buf.push(val);if(buf.length>SM)buf.shift();return buf.reduce((a,b)=>a+b,0)/buf.length;}
+
+/* ═══════════════ FACE RESULTS ════════════════ */
+function onFaceResults(res){
+  ctx.clearRect(0,0,canvas.width,canvas.height);syncCanvas();fpsCnt++;
+
+  // Canlı keskinlik göstergesi
+  if(frameCount%25===0&&video.videoWidth){
+    const tmp=document.createElement('canvas');tmp.width=video.videoWidth;tmp.height=video.videoHeight;
+    const tc=tmp.getContext('2d',{willReadFrequently:true});
+    tc.save();tc.scale(-1,1);tc.drawImage(video,-tmp.width,0,tmp.width,tmp.height);tc.restore();
+    lastSharp=measureSharpness(tmp);
+    const st=G('sharptag');st.style.display='flex';
+    if(lastSharp>=SHARP_TH){st.textContent=`📷 NET(${Math.round(lastSharp)})`;st.className='ctag sharp';}
+    else{st.textContent=`⚠ BULANIK(${Math.round(lastSharp)})`;st.className='ctag blur';}
+  }
+
+  if(!res.multiFaceLandmarks||!res.multiFaceLandmarks.length){
+    yuzKayip++;
+    if(yuzKayip>15){setRow('yuz','Yüz görünmüyor!','alert','Kişi:0',90);if(yuzKayip===16)triggerAlert('yuz','Kişi kameradan çekildi!',40);}
+    return;
+  }
+  if(res.multiFaceLandmarks.length>1){
+    setRow('yuz',res.multiFaceLandmarks.length+' kişi!','alert','Ekstra kişi',95);
+    triggerAlert('yuz','2. Kişi kamera alanına girdi!',50);
+  }else{
+    setRow('yuz','Görünüyor ✓','ok',`Kişi:1 | Kayıtlı:${Object.keys(pdb).length}`,15);
+  }
+  yuzKayip=0;
+
+  res.multiFaceLandmarks.forEach(lm=>{
+    const W=canvas.width,H=canvas.height;
+    const pid=matchOrCreate(lm);
+    const p=pdb[pid];
+
+    // KAFA
+    const yatay=smooth(kafaBuf,lm[1].x-(lm[234].x+lm[454].x)/2);
+    let kafaYon='duz',kafaConf=0;
+    if(yatay>.11){kafaYon='sag';kafaConf=Math.min(100,(yatay-.11)*500);}
+    else if(yatay<-.11){kafaYon='sol';kafaConf=Math.min(100,(-yatay-.11)*500);}
+
+    if(kafaYon!=='duz'){
+      headF++;
+      const lbl={sag:'Sağa',sol:'Sola'}[kafaYon];
+      if(headF>=HEAD_A){setRow('kafa',`${lbl} dönük! ⚠`,'alert',`${lbl} | ${pid}`,kafaConf);if(kafaYon!==sonKafa||headF===HEAD_A)triggerAlert('kafa',`${pid} — Kafa ${lbl} Döndü`,25,pid);}
+      else if(headF>=HEAD_W){setRow('kafa',`${lbl} bakıyor...`,'warn',`${lbl} | ${pid}`,kafaConf);warnRow('kafa',`${pid} kafa ${lbl}`);}
+    }else{headF=Math.max(0,headF-2);setRow('kafa','Düz bakıyor ✓','ok','Merkez | '+pid,10);}
+    sonKafa=kafaYon;
+
+    // GÖZ
+    let gozLev='ok',gozConf=0;
+    try{
+      const lI=lm[468],rI=lm[473];
+      const avgEAR=(calcEAR(lm,159,145,33,133)+calcEAR(lm,386,374,362,263))/2;
+      if(avgEAR<EAR_TH){eyeCloseF++;}
+      else{
+        if(eyeCloseF>0&&eyeCloseF<EAR_LONG)blinkCnt++;
+        else if(eyeCloseF>=EAR_LONG){gazeDev++;triggerAlert('goz','Uzun süre göz kapandı!',20,pid);}
+        eyeCloseF=0;
+      }
+      if(lI&&rI){
+        const lR=(lI.x-lm[33].x)/(Math.abs(lm[133].x-lm[33].x)||.001);
+        const rR=(rI.x-lm[362].x)/(Math.abs(lm[263].x-lm[362].x)||.001);
+        const avg=smooth(gozBuf,(lR+rR)/2);
+        const lTop=lm[159],lBot=lm[145];
+        const lVR=(lI.y-Math.min(lTop.y,lBot.y))/(Math.abs(lTop.y-lBot.y)||.001);
+        let gozYon='merkez';
+        if(avg<.22)gozYon='sol';
+        else if(avg>.78)gozYon='sag';
+        else if(lVR<.20)gozYon='yukari';
+        // Aşağı bakış = sınav kağıdı — YOK SAYILir
+
+        if(gozYon!=='merkez'){
+          gazeOffF++;
+          const lbl={sol:'Sola',sag:'Sağa',yukari:'Yukarı'}[gozYon];
+          gozConf=Math.min(100,gazeOffF*3);
+          if(gazeOffF>=GAZE_A){gozLev='alert';setRow('goz',`Gözler ${lbl}! ⚠`,'alert',`Sapma:${gazeDev} | ${pid}`,gozConf);if(gozYon!==sonGoz||gazeOffF===GAZE_A){gazeDev++;triggerAlert('goz',`${pid} — Gözler ${lbl}`,15,pid);}}
+          else if(gazeOffF>=GAZE_W){gozLev='warn';setRow('goz',`Gözler ${lbl}...`,'warn',`Kırpma:${blinkCnt} | ${pid}`,gozConf);}
+          else{setRow('goz','İzleniyor...','ok',`Kırpma:${blinkCnt} | ${pid}`,10);}
+          sonGoz=gozYon;
+        }else{
+          gazeOffF=Math.max(0,gazeOffF-3);gozLev='ok';
+          setRow('goz','Merkeze / Aşağı ✓','ok',`Kırpma:${blinkCnt} | ${pid}`,10);
+          sonGoz='merkez';
+        }
+        const ic=gozYon!=='merkez'?'rgba(255,214,10,.9)':'rgba(10,132,255,.85)';
+        drawIris(lI,W,H,ic);drawIris(rI,W,H,ic);
+      }
+    }catch(e){}
+
+    const fl=p.risk>65?'alert':(gozLev==='alert'||kafaYon!=='duz')?'warn':'ok';
+    const lb=fl==='alert'?`⚠ ${pid} %${Math.round(p.risk)}`:pid;
+    drawBox(lm,W,H,fl,lb);
+  });
+}
+
+/* ═══════════════ HAND RESULTS ════════════════ */
+function onHandResults(res){
+  if(res.multiHandLandmarks&&res.multiHandLandmarks.length>0){
+    const n=res.multiHandLandmarks.length;handF++;
+    if(handF>=HAND_A){setRow('el',`El çok uzun (${n}) ⚠`,'alert',`${Math.round(handF/30)}s`,85);if(!elCd){elCd=true;triggerAlert('el','El Hareketi — Uzun Süre!',30);setTimeout(()=>{elCd=false;},5000);}}
+    else if(handF>=HAND_W){setRow('el',`El görünüyor (${n})...`,'warn',`${Math.round(handF/30)}s`,50);}
+    else{setRow('el',`El görünüyor (${n}) — normal`,'ok',n+' el',25);}
+  }else{handF=Math.max(0,handF-5);setRow('el','El görünmüyor ✓','ok','0 el',5);}
+}
+
+/* ═══════════════ CHART ════════════════════════ */
+function drawChart(){
+  const c=G('achart'),cx=c.getContext('2d');
+  c.width=c.offsetWidth;c.height=64;const w=c.width,h=c.height;
+  cx.clearRect(0,0,w,h);
+  cx.strokeStyle='rgba(26,34,54,.85)';cx.lineWidth=1;
+  [.25,.5,.75].forEach(y=>{cx.beginPath();cx.moveTo(0,y*h);cx.lineTo(w,y*h);cx.stroke();});
+  const bw=w/GS-1;
+  actData.forEach((v,i)=>{if(!v)return;const x=i*(w/GS),bh=(v/100)*h,a=.28+.65*(v/100);
+    cx.fillStyle=v>70?`rgba(255,45,85,${a})`:v>35?`rgba(255,214,10,${a})`:`rgba(0,240,122,${a*.7})`;
+    cx.fillRect(x,h-bh,Math.max(1,bw),bh);});
+}
+
+/* ═══════════════ AI ════════════════════════ */
+async function runAI(){
+  const btn=G('aibtn'),ct=G('aicontent');
+  btn.disabled=true;
+  ct.innerHTML='<div class="ai-load"><div class="dots"><span></span><span></span><span></span></div> Davranış analizi yapılıyor...</div>';
+  setTab('ai',document.querySelectorAll('.tbtn')[1]);
+  const dur=Math.floor((Date.now()-sessionStart)/1000);
+  const sus=Object.values(pdb).filter(p=>p.risk>=40||p.events.length>0);
+  const prompt=`Sen ProctorAI v5 sınav güvenlik sistemi AI analistisisin. Verilen gözetim verilerine göre kısa, profesyonel Türkçe değerlendirme yaz (3-4 cümle). Şüpheli kişileri özellikle belirt:
+
+Oturum: ${Math.floor(dur/60)}dk ${dur%60}sn | Risk:%${Math.round(riskScore)} | Olay:${totalEvents}
+Kafa:${counts.kafa} Göz:${counts.goz} El:${counts.el} Yüz:${counts.yuz}
+Blink:${blinkCnt} GazeDev:${gazeDev} Keskinlik:${Math.round(lastSharp)}
+
+Şüpheliler:
+${sus.map(p=>`${p.id}: risk%${Math.round(p.risk)}, kafa:${p.counts.kafa}, göz:${p.counts.goz}, el:${p.counts.el}, foto:${p.photos.length}`).join('\n')||'Yok'}
+
+Son 12 olay:
+${allLogs.slice(-12).map(e=>`[${e.type}] ${e.msg}`).join('\n')||'Yok'}
+
+Değerlendirme:`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const d=await r.json();
+    const text=d.content?.map(b=>b.type==='text'?b.text:'').join('')||'Analiz alınamadı.';
+    ct.innerHTML=`<div style="color:var(--text);line-height:1.85">${text}</div><div style="font-size:8px;color:var(--td);margin-top:10px;font-family:var(--mn)">${new Date().toLocaleTimeString('tr-TR')} · ProctorAI v5</div>`;
+    log('✦ AI analiz tamamlandı','info');
+  }catch(e){ct.innerHTML='<span style="color:var(--red);font-size:10px">API bağlantısı kurulamadı.</span>';log('AI hata: '+e.message,'alert');}
+  btn.disabled=false;
+}
+
+async function runPersonAI(pid){
+  const p=pdb[pid];if(!p)return;
+  setTab('ai',document.querySelectorAll('.tbtn')[1]);
+  const ct=G('aicontent');const btn=G('aibtn');btn.disabled=true;
+  ct.innerHTML=`<div class="ai-load"><div class="dots"><span></span><span></span><span></span></div> ${pid} için kişi analizi...</div>`;
+  const prompt=`Sen ProctorAI v5 sınav güvenlik sistemi AI analistisisin. Belirli bir kişi için profesyonel Türkçe bireysel değerlendirme yaz (3-4 cümle):
+
+Kişi: ${pid} | Risk: %${Math.round(p.risk)} | İlk: ${p.fs} | Net Foto: ${p.photos.length}
+Kafa:${p.counts.kafa} Göz:${p.counts.goz} El:${p.counts.el}
+${p.photos.length>0?'Fotoğraf keskinlikleri: '+p.photos.map(ph=>ph.s).join(', '):''}
+
+Son olaylar:
+${p.events.slice(-15).map(e=>`[${e.t}] ${e.m}`).join('\n')||'Yok'}
+
+Değerlendirme:`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,messages:[{role:'user',content:prompt}]})});
+    const d=await r.json();
+    const text=d.content?.map(b=>b.type==='text'?b.text:'').join('')||'Alınamadı.';
+    ct.innerHTML=`<div style="color:var(--td);font-size:8px;font-family:var(--mn);margin-bottom:8px">KİŞİ ANALİZİ: ${pid}</div><div style="color:var(--text);line-height:1.85">${text}</div>`;
+  }catch(e){ct.innerHTML='<span style="color:var(--red);font-size:10px">Analiz alınamadı.</span>';}
+  btn.disabled=false;
+}
+
+/* ═══════════════ INTERVALS ══════════════════ */
+setInterval(()=>{const s=Math.floor((Date.now()-sessionStart)/1000);G('stimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);
+setInterval(()=>{G('fpstag').textContent=fpsCnt+' FPS';fpsCnt=0;},1000);
+setInterval(()=>{riskScore=Math.max(0,riskScore-1.0);updateRisk();},500);
+setInterval(()=>{actData.shift();actData.push(riskScore);drawChart();},1000);
+setInterval(()=>{if(totalEvents>3)runAI();},30000);
+
+/* ═══════════════ CAMERA ══════════════════════ */
+async function startCamera(){
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}},audio:false});
+  video.srcObject=stream;
+  await new Promise((res,rej)=>{video.onloadedmetadata=()=>{video.play().then(res).catch(rej);};video.onerror=rej;setTimeout(rej,15000);});
+  syncCanvas();
+  G('loading').style.display='none';
+  G('led').className='led live';G('ledtxt').textContent='Aktif';
+  log('✅ Sistem başlatıldı — Sınav Modu aktif','ok');
+  log('ℹ️ Aşağı bakış normal. Fotoğraf yalnızca NET görüntüde çekilir.','info');
+  drawChart();
+  async function loop(){
+    frameCount++;syncCanvas();
+    try{if(faceMeshI)await faceMeshI.send({image:video});if(handsI&&frameCount%2===0)await handsI.send({image:video});}catch(e){}
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+let faceMeshI=null,handsI=null;
+function initFM(){
+  return new Promise((res,rej)=>{
+    try{
+      const opt={maxNumFaces:8,refineLandmarks:true,minDetectionConfidence:.55,minTrackingConfidence:.5};
+      faceMeshI=new FaceMesh({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/${f}`});
+      faceMeshI.setOptions(opt);faceMeshI.onResults(onFaceResults);
+      faceMeshI.initialize().then(res).catch(()=>{
+        faceMeshI=new FaceMesh({locateFile:f=>`https://unpkg.com/@mediapipe/face_mesh@0.4/${f}`});
+        faceMeshI.setOptions(opt);faceMeshI.onResults(onFaceResults);
+        faceMeshI.initialize().then(res).catch(rej);
+      });
+    }catch(e){rej(e);}
+  });
+}
+function initHD(){
+  return new Promise((res,rej)=>{
+    try{
+      const opt={maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5};
+      handsI=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${f}`});
+      handsI.setOptions(opt);handsI.onResults(onHandResults);
+      handsI.initialize().then(res).catch(()=>{
+        handsI=new Hands({locateFile:f=>`https://unpkg.com/@mediapipe/hands@0.4/${f}`});
+        handsI.setOptions(opt);handsI.onResults(onHandResults);
+        handsI.initialize().then(res).catch(rej);
+      });
+    }catch(e){rej(e);}
+  });
+}
+
+async function boot(){
+  try{
+    setLD('FaceMesh yükleniyor...');setLDB(10);
+    try{await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js');}
+    catch{await loadScript('https://unpkg.com/@mediapipe/face_mesh@0.4/face_mesh.js');}
+    setLDB(25);setLD('Hands yükleniyor...');
+    try{await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js');}
+    catch{await loadScript('https://unpkg.com/@mediapipe/hands@0.4/hands.js');}
+    setLDB(40);setLD('FaceMesh modeli başlatılıyor...\n(ilk açılışta 10-20sn sürebilir)');
+    await initFM();setLDB(70);
+    setLD('El modeli başlatılıyor...');
+    await initHD();setLDB(88);
+    setLD('Kamera açılıyor...');
+    await startCamera();setLDB(100);
+    clearTimeout(ldTimer);
+  }catch(err){clearTimeout(ldTimer);showRetry('Hata: '+err.message);console.error(err);}
+}
+boot();
+</script>
+</body>
+</html>
